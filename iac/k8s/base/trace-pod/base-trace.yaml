@@ -1,0 +1,80 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trace-system
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trace-pod # Base POD name
+  namespace: trace-system
+spec:
+  selector:
+    matchLabels:
+      app: trace # Selector for POD name search.
+  template:
+    metadata:
+      labels:
+        app: trace
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        # cmd container configuration
+        - name: cmd
+          image: trace-api-image
+          ports:
+            - name: cmd
+              containerPort: 3000
+            - name: cmd-debug
+              containerPort: 4000
+          readinessProbe: # health probes mark the service available to accept traffic.
+            httpGet:
+              path: /debug/readiness
+              port: 4000
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 2
+          livenessProbe: # status probes mark the service alive or dead (to be restarted).
+            httpGet:
+              path: /debug/liveness
+              port: 4000
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 2
+          env:
+            - name: KUBERNETES_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: KUBERNETES_PODNAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: KUBERNETES_NAMESPACE_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: KUBERNETES_NODENAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: trace-service
+  namespace: trace-system
+spec:
+  selector:
+    app: trace
+  ports:
+    - name: cmd
+      port: 3000
+      targetPort: cmd
+    - name: cmd-debug
+      port: 4000
+      targetPort: cmd-debug
