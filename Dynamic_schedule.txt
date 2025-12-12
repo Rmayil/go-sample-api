@@ -45,6 +45,9 @@ public String  getCronExp(final Map<String, Object> configMap) {
     return exp;
 }
 
+https://import.cdn.thinkific.com/179095/jtA8o8i6Q3W1JUoDyYII_prsls-jan-2025.zip
+
+
 public  class Scheduler implements Runnable {
 
     ScheduledFuture scheduledFuture;
